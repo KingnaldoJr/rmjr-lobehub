@@ -44,6 +44,7 @@ jobs:
         with:
           project_id: '${{ env.PROJECT_ID }}'
           service_account: '${{ env.SERVICE_ACCOUNT }}'
+          token_format: 'access_token'
           workload_identity_provider: '${{ env.WORKLOAD_IDENTITY_PROVIDER }}'
 
       - name: 'Docker Authentication'
