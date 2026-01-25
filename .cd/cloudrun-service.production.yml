@@ -6,7 +6,7 @@ spec:
   template:
     spec:
       containers:
-        - image: IMAGE_PLACEHOLDER
+        - image: IMAGE
           ports:
             - containerPort: 8080
           resources:
