@@ -20,7 +20,7 @@ jobs:
       deployments: 'write'
 
     environment:
-      name: "${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'release/')) && 'production' || 'development' }}"
+      name: "${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'release/') || github.ref_name == 'pipeline') && 'production' || 'development' }}"
       url: '${{ steps.deploy.outputs.url }}'
 
     env:
