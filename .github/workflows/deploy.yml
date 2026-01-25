@@ -62,10 +62,15 @@ jobs:
           docker build --tag "${DOCKER_TAG}" .
           docker push "${DOCKER_TAG}"
 
+      - name: 'Prepare Cloud Run Deployment Configuration'
+        id: 'prepare-deploy'
+        run: |-
+          DOCKER_TAG="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REGISTRY_NAME }}/${{ env.CONTAINER_NAME }}:${{ github.sha }}"
+          sed -i "s|image: IMAGE|image: ${DOCKER_TAG}|g" .cd/cloudrun-service.${{ env.ENVIRONMENT }}.yml
+
       - name: 'Deploy to Cloud Run'
         id: 'deploy'
         uses: 'google-github-actions/deploy-cloudrun@v3'
         with:
           region: '${{ env.REGION }}'
           metadata: '.cd/cloudrun-service.${{ env.ENVIRONMENT }}.yml'
-          image: '${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REGISTRY_NAME }}/${{ env.CONTAINER_NAME }}:${{ github.sha }}'
