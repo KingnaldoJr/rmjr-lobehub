@@ -1,26 +1,19 @@
-FROM lobehub/lobe-chat-database:latest AS lobechat
-FROM nginx:alpine
+FROM openresty/openresty:alpine
+COPY nginx.conf /usr/local/openresty/nginx/conf/nginx.conf
 
-RUN apk add --no-cache \
-    nodejs \
-    npm \
-    supervisor \
-    bash
+FROM lobehub/lobe-chat-database:latest AS lobe
+FROM openresty/openresty:alpine
 
-# Create symlink for node as the app expects it at /bin/node
-RUN ln -s /usr/bin/node /bin/node
+RUN apk add --no-cache nodejs npm
 
-COPY --from=lobechat /app /app
+COPY --from=lobe /app /app
+COPY nginx.conf /usr/local/openresty/nginx/conf/nginx.conf
+COPY start.sh /start.sh
 
-COPY nginx.conf /etc/nginx/nginx.conf
-COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+RUN chmod +x /start.sh
 
-RUN mkdir -p /var/log/supervisor /var/log/nginx
-
-RUN addgroup -g 1001 nodejs && \
-    adduser -u 1001 -G nodejs -s /bin/sh -D nextjs && \
-    chown -R nextjs:nodejs /app
+WORKDIR /app
 
 EXPOSE 8080
 
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+CMD ["/start.sh"]
