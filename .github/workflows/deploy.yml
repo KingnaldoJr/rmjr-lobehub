@@ -52,7 +52,7 @@ jobs:
         with:
           registry: '${{ env.REGION }}-docker.pkg.dev'
           username: 'oauth2accesstoken'
-          password: '${{ steps.gcp-auth.outputs.auth_token }}'
+          password: '${{ steps.gcp-auth.outputs.access_token }}'
 
       - name: 'Build and Push Container'
         id: 'build-push'
