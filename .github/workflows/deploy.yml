@@ -12,6 +12,7 @@ env:
 
 jobs:
   deploy:
+    name: 'Deployment'
     runs-on: 'ubuntu-latest'
 
     permissions:
