@@ -1,0 +1,74 @@
+name: 'Build and Deploy to Cloud Run'
+
+on:
+  push:
+    branches:
+      - '*'
+
+env:
+  ENVIRONMENT: "${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'release/')) && 'production' || 'development' }}"
+
+jobs:
+  deploy:
+    name: 'Deployment'
+    runs-on: 'ubuntu-latest'
+
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+      deployments: 'write'
+
+    environment:
+      name: "${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'release/')) && 'production' || 'development' }}"
+      url: '${{ steps.deploy.outputs.url }}'
+
+    env:
+      CONTAINER_NAME: '${{ vars.GCP_ARTIFACTORY_REGISTRY_CONTAINER_NAME }}'
+      PROJECT_ID: '${{ vars.GCP_PROJECT_ID }}'
+      REGION: '${{ vars.GCP_REGION }}'
+      REGISTRY_NAME: '${{ vars.GCP_ARTIFACTORY_REGISTRY_NAME }}'
+      SERVICE_NAME: '${{ vars.GCP_SERVICE_NAME }}'
+      SERVICE_ACCOUNT: '${{ vars.GCP_SERVICE_ACCOUNT }}'
+      WORKLOAD_IDENTITY_PROVIDER: '${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}'
+
+    steps:
+      - name: 'Checkout'
+        id: 'checkout'
+        uses: 'actions/checkout@v6'
+
+      - name: 'Google Cloud Authentication'
+        id: 'gcp-auth'
+        uses: 'google-github-actions/auth@v3'
+        with:
+          project_id: '${{ env.PROJECT_ID }}'
+          service_account: '${{ env.SERVICE_ACCOUNT }}'
+          token_format: 'access_token'
+          workload_identity_provider: '${{ env.WORKLOAD_IDENTITY_PROVIDER }}'
+
+      - name: 'Docker Authentication'
+        id: 'docker-auth'
+        uses: 'docker/login-action@v3'
+        with:
+          registry: '${{ env.REGION }}-docker.pkg.dev'
+          username: 'oauth2accesstoken'
+          password: '${{ steps.gcp-auth.outputs.access_token }}'
+
+      - name: 'Build and Push Container'
+        id: 'build-push'
+        run: |-
+          DOCKER_TAG="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REGISTRY_NAME }}/${{ env.CONTAINER_NAME }}:${{ github.sha }}"
+          docker build --tag "${DOCKER_TAG}" .
+          docker push "${DOCKER_TAG}"
+
+      - name: 'Prepare Cloud Run Deployment Configuration'
+        id: 'prepare-deploy'
+        run: |-
+          DOCKER_TAG="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REGISTRY_NAME }}/${{ env.CONTAINER_NAME }}:${{ github.sha }}"
+          sed -i "s|image: IMAGE|image: ${DOCKER_TAG}|g" .cd/cloudrun-service.${{ env.ENVIRONMENT }}.yml
+
+      - name: 'Deploy to Cloud Run'
+        id: 'deploy'
+        uses: 'google-github-actions/deploy-cloudrun@v3'
+        with:
+          region: '${{ env.REGION }}'
+          metadata: '.cd/cloudrun-service.${{ env.ENVIRONMENT }}.yml'
