@@ -1,5 +1,12 @@
 #!/bin/sh
-cd /app
+cd /app || exit
+
+mcp-proxy --pass-environment --port 8081 --host 0.0.0.0 --stateless -- npx -y @notionhq/notion-mcp-server &
+
 PORT=3210 HOSTNAME=0.0.0.0 node server.js &
-sleep 5
-/usr/local/openresty/bin/openresty -g "daemon off;"
+
+while ! nc -z 127.0.0.1 3210; do
+  sleep 1
+done
+
+openresty -g 'daemon off;'

@@ -2,8 +2,15 @@ apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
   name: lobe-chat
+  annotations:
+    run.googleapis.com/ingress: all
 spec:
   template:
+    metadata:
+      annotations:
+        run.googleapis.com/execution-environment: gen2
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "1"
     spec:
       containers:
         - image: IMAGE
@@ -12,22 +19,36 @@ spec:
           resources:
             limits:
               cpu: "1"
-              memory: 1024Mi
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /api/auth/providers
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /api/auth/providers
+              port: 8080
+            periodSeconds: 15
+            timeoutSeconds: 10
           env:
             - name: APP_URL
-              value: "https://lobe-chat-716167263167.us-central1.run.app"
+              value: https://lobe-chat-716167263167.us-central1.run.app
             - name: NEXT_AUTH_SSO_PROVIDERS
-              value: "google"
+              value: google
             - name: NEXTAUTH_URL
-              value: "https://lobe-chat-716167263167.us-central1.run.app"
+              value: https://lobe-chat-716167263167.us-central1.run.app
             - name: S3_ENDPOINT
-              value: "https://storage.googleapis.com"
+              value: https://storage.googleapis.com
             - name: S3_BUCKET
-              value: "homelab-lobe-chat"
+              value: homelab-lobe-chat
             - name: S3_REGION
-              value: "us-central1"
+              value: us-central1
             - name: S3_PUBLIC_DOMAIN
-              value: "https://storage.googleapis.com/homelab-lobe-chat"
+              value: https://storage.googleapis.com/homelab-lobe-chat
             - name: AUTH_SECRET
               valueFrom:
                 secretKeyRef:
@@ -63,6 +84,11 @@ spec:
                 secretKeyRef:
                   key: latest
                   name: lobe-chat-auth-next-secret
+            - name: NOTION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: lobe-chat-mcp-notion-token
             - name: S3_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
