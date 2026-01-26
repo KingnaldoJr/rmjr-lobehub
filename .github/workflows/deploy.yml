@@ -5,10 +5,9 @@ on:
     branches:
       - 'main'
       - 'release/*'
-      - 'pipeline'
 
 env:
-  ENVIRONMENT: "${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'release/') || github.ref_name == 'pipeline') && 'production' || 'development' }}"
+  ENVIRONMENT: "${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'release/')) && 'production' || 'development' }}"
 
 jobs:
   deploy:
@@ -21,7 +20,7 @@ jobs:
       deployments: 'write'
 
     environment:
-      name: "${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'release/') || github.ref_name == 'pipeline') && 'production' || 'development' }}"
+      name: "${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'release/')) && 'production' || 'development' }}"
       url: '${{ steps.deploy.outputs.url }}'
 
     env:
