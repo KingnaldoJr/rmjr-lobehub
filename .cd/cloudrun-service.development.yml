@@ -13,6 +13,20 @@ spec:
             limits:
               cpu: "1"
               memory: 1024Mi
+          startupProbe:
+            httpGet:
+              path: /api/auth/providers
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /api/auth/providers
+              port: 8080
+            periodSeconds: 15
+            timeoutSeconds: 10
           env:
             - name: APP_URL
               value: "https://lobe-chat-716167263167.us-central1.run.app"
