@@ -36,11 +36,11 @@ spec:
             timeoutSeconds: 10
           env:
             - name: APP_URL
-              value: https://lobe-chat-716167263167.us-central1.run.app
+              value: https://chat.rmjr.dev
             - name: NEXT_AUTH_SSO_PROVIDERS
               value: google
             - name: NEXTAUTH_URL
-              value: https://lobe-chat-716167263167.us-central1.run.app
+              value: https://chat.rmjr.dev
             - name: S3_ENDPOINT
               value: https://storage.googleapis.com
             - name: S3_BUCKET
